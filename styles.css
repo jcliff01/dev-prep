@@ -177,3 +177,9 @@ select, input[type=number] {
 
 .modal { position: fixed; inset: 0; background: rgba(20, 26, 35, .5); display: grid; place-items: center; z-index: 10; padding: 1rem; }
 .modal-box { background: #fff; border-radius: var(--radius); padding: 1.5rem; max-width: 440px; width: 100%; }
+.btn.quiet { border-color: transparent; background: none; color: var(--muted); }
+.btn.quiet:hover:not(:disabled) { color: var(--bad); background: var(--bad-bg); }
+.history-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.history-head h2 { margin: 0; }
+.table td.actions { white-space: nowrap; text-align: right; }
+.table td.actions .btn + .btn { margin-left: .35rem; }

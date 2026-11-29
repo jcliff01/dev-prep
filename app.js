@@ -94,9 +94,32 @@
         (h, i) =>
           `<tr><td>${esc(new Date(h.date).toLocaleString())}</td><td>${h.total}</td><td>${h.pct}%</td>` +
           `<td><span class="status ${h.passed ? "ok" : "bad"}">${h.passed ? "Pass" : "Fail"}</span></td>` +
-          `<td>${canReview(h) ? `<button class="btn small" data-h="${i}">Review</button>` : `<span class="muted small">—</span>`}</td></tr>`
+          `<td class="actions">${canReview(h) ? `<button class="btn small" data-h="${i}">Review</button>` : ""}` +
+          `<button class="btn small quiet" data-del="${i}">Delete</button></td></tr>`
       )
       .join("");
+  }
+
+  // Remove one past attempt, or all of them, after asking first.
+  function deletePast(i) {
+    const hist = load(HISTORY_KEY, []);
+    const h = hist[i];
+    if (!h) return;
+    ask(`Delete the attempt from ${new Date(h.date).toLocaleString()}? This cannot be undone.`, "Delete attempt", () => {
+      const now = load(HISTORY_KEY, []);
+      if (now[i] && now[i].date === h.date) now.splice(i, 1);
+      save(HISTORY_KEY, now);
+      renderHistory();
+    });
+  }
+
+  function clearHistory() {
+    const n = load(HISTORY_KEY, []).length;
+    if (!n) return;
+    ask(`Delete all ${n} attempt${n === 1 ? "" : "s"}? This cannot be undone.`, "Delete all", () => {
+      remove(HISTORY_KEY);
+      renderHistory();
+    });
   }
 
   // Open a past attempt on the results screen (read-only; nothing is saved).
@@ -290,9 +313,19 @@
     const parts = [];
     if (unanswered) parts.push(`${unanswered} unanswered`);
     if (flagged) parts.push(`${flagged} flagged`);
-    $("modal-text").textContent = parts.length
+    const text = parts.length
       ? `You have ${parts.join(" and ")} question${unanswered + flagged === 1 ? "" : "s"}. Finish the exam anyway?`
       : "Finish the exam and see your results?";
+    ask(text, "Finish now", () => finishExam(false), "Keep going");
+  }
+
+  // One confirmation box for the whole app: text, the OK label and what OK does.
+  let modalAction = null;
+  function ask(text, okLabel, action, cancelLabel = "Cancel") {
+    $("modal-text").textContent = text;
+    $("modal-ok").textContent = okLabel;
+    $("modal-cancel").textContent = cancelLabel;
+    modalAction = action;
     $("modal").classList.remove("hidden");
   }
 
@@ -481,8 +514,13 @@
       if (b) go(Number(b.dataset.i));
     });
     $("finish-btn").addEventListener("click", confirmFinish);
-    $("modal-cancel").addEventListener("click", () => $("modal").classList.add("hidden"));
-    $("modal-ok").addEventListener("click", () => finishExam(false));
+    $("modal-cancel").addEventListener("click", () => { modalAction = null; $("modal").classList.add("hidden"); });
+    $("modal-ok").addEventListener("click", () => {
+      const action = modalAction;
+      modalAction = null;
+      $("modal").classList.add("hidden");
+      if (action) action();
+    });
 
     document.querySelector(".filters").addEventListener("click", (e) => {
       const c = e.target.closest(".chip");
@@ -498,8 +536,11 @@
     $("new-btn").addEventListener("click", renderSetup);
     $("history-body").addEventListener("click", (e) => {
       const b = e.target.closest("[data-h]");
-      if (b) reviewPast(Number(b.dataset.h));
+      if (b) return reviewPast(Number(b.dataset.h));
+      const d = e.target.closest("[data-del]");
+      if (d) deletePast(Number(d.dataset.del));
     });
+    $("clear-history-btn").addEventListener("click", clearHistory);
 
     // Keyboard: arrows to move, 1-9 to pick an option.
     document.addEventListener("keydown", (e) => {

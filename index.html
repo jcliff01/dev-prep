@@ -77,8 +77,11 @@
       </div>
 
       <div id="history" class="card hidden">
-        <h2>Recent attempts</h2>
-        <p class="muted small">Your last 10 exams. Click <strong>Review</strong> to see every question and answer.</p>
+        <div class="history-head">
+          <h2>Recent attempts</h2>
+          <button id="clear-history-btn" class="btn small quiet">Clear all</button>
+        </div>
+        <p class="muted small">Your last 10 exams. Click <strong>Review</strong> to see every question and answer, or <strong>Delete</strong> to remove one.</p>
         <table class="table">
           <thead><tr><th>Date</th><th>Questions</th><th>Score</th><th>Result</th><th></th></tr></thead>
           <tbody id="history-body"></tbody>
